@@ -1,0 +1,19 @@
+# =====================================================
+# GRAFANA DASHBOARDS PROVISIONING CONFIGURATION
+# Module 1 - Observabilité
+# =====================================================
+
+apiVersion: 1
+
+providers:
+  - name: 'Cloud Native Project'
+    orgId: 1
+    folder: 'Cloud Native'
+    folderUid: 'cloud-native'
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards

@@ -1,0 +1,18 @@
+# =====================================================
+# GRAFANA DATASOURCES CONFIGURATION
+# Module 1 - Observabilité
+# =====================================================
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+    jsonData:
+      httpMethod: POST
+      timeInterval: "15s"
