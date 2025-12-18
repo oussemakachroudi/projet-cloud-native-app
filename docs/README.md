@@ -150,8 +150,7 @@ curl http://localhost:3001/metrics
 ---
 
 ## 👤 Auteur
-
-Mini-projet réalisé dans le cadre du module **Technologies de développement et SGBD pour les applications Cloud**.
+Oussema Kachroudi
 
 ---
 
