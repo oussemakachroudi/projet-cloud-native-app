@@ -149,24 +149,24 @@ app.use(morgan(':method :url :status :res[content-length] - :response-time ms'))
 // Metrics middleware
 app.use((req, res, next) => {
   const start = Date.now();
-  
+
   res.on('finish', () => {
     const duration = (Date.now() - start) / 1000;
     const route = req.route ? req.route.path : req.path;
-    
+
     httpRequestsTotal.inc({
       method: req.method,
       route: route,
       status_code: res.statusCode
     });
-    
+
     httpRequestDuration.observe({
       method: req.method,
       route: route,
       status_code: res.statusCode
     }, duration);
   });
-  
+
   next();
 });
 
@@ -276,7 +276,7 @@ app.get('/users', async (req, res) => {
     // Check cache first (Module 5)
     const cacheKey = 'users:all';
     const cachedData = await getFromCache(cacheKey);
-    
+
     if (cachedData) {
       return res.json({
         status: 'success',
@@ -285,8 +285,7 @@ app.get('/users', async (req, res) => {
         data: cachedData
       });
     }
-    
-    // Query database with role information (Module 7)
+
     const result = await pool.query(`
       SELECT u.id, u.name, u.email, u.role_id, r.name as role_name, 
              u.created_at, u.updated_at
@@ -295,10 +294,10 @@ app.get('/users', async (req, res) => {
       ORDER BY u.id
       LIMIT 100
     `);
-    
+
     // Store in cache
     await setInCache(cacheKey, result.rows);
-    
+
     res.json({
       status: 'success',
       source: 'database',
@@ -319,11 +318,11 @@ app.get('/users', async (req, res) => {
 app.get('/users/:id', validateId, handleValidationErrors, async (req, res) => {
   try {
     const { id } = req.params;
-    
+
     // Check cache first
     const cacheKey = `users:${id}`;
     const cachedData = await getFromCache(cacheKey);
-    
+
     if (cachedData) {
       return res.json({
         status: 'success',
@@ -331,7 +330,7 @@ app.get('/users/:id', validateId, handleValidationErrors, async (req, res) => {
         data: cachedData
       });
     }
-    
+
     const result = await pool.query(`
       SELECT u.id, u.name, u.email, u.role_id, r.name as role_name,
              u.created_at, u.updated_at
@@ -339,17 +338,17 @@ app.get('/users/:id', validateId, handleValidationErrors, async (req, res) => {
       LEFT JOIN roles r ON u.role_id = r.id
       WHERE u.id = $1
     `, [id]);
-    
+
     if (result.rows.length === 0) {
       return res.status(404).json({
         status: 'error',
         message: 'User not found'
       });
     }
-    
+
     // Store in cache
     await setInCache(cacheKey, result.rows[0]);
-    
+
     res.json({
       status: 'success',
       source: 'database',
@@ -368,17 +367,17 @@ app.get('/users/:id', validateId, handleValidationErrors, async (req, res) => {
 app.post('/users', validateUser, handleValidationErrors, async (req, res) => {
   try {
     const { name, email, role_id } = req.body;
-    
+
     const result = await pool.query(
       `INSERT INTO users (name, email, role_id) 
        VALUES ($1, $2, $3) 
        RETURNING id, name, email, role_id, created_at`,
       [name, email, role_id || 2]
     );
-    
+
     // Invalidate cache
     await invalidateCache('users:*');
-    
+
     res.status(201).json({
       status: 'success',
       message: 'User created successfully',
@@ -386,14 +385,14 @@ app.post('/users', validateUser, handleValidationErrors, async (req, res) => {
     });
   } catch (error) {
     console.error('Error creating user:', error);
-    
+
     if (error.code === '23505') { // Unique violation
       return res.status(409).json({
         status: 'error',
         message: 'Email already exists'
       });
     }
-    
+
     res.status(500).json({
       status: 'error',
       message: 'Failed to create user'
@@ -406,7 +405,7 @@ app.put('/users/:id', [...validateId, ...validateUser], handleValidationErrors, 
   try {
     const { id } = req.params;
     const { name, email, role_id } = req.body;
-    
+
     const result = await pool.query(
       `UPDATE users 
        SET name = $1, email = $2, role_id = $3
@@ -414,17 +413,17 @@ app.put('/users/:id', [...validateId, ...validateUser], handleValidationErrors, 
        RETURNING id, name, email, role_id, created_at, updated_at`,
       [name, email, role_id || 2, id]
     );
-    
+
     if (result.rows.length === 0) {
       return res.status(404).json({
         status: 'error',
         message: 'User not found'
       });
     }
-    
+
     // Invalidate cache
     await invalidateCache('users:*');
-    
+
     res.json({
       status: 'success',
       message: 'User updated successfully',
@@ -432,14 +431,14 @@ app.put('/users/:id', [...validateId, ...validateUser], handleValidationErrors, 
     });
   } catch (error) {
     console.error('Error updating user:', error);
-    
+
     if (error.code === '23505') {
       return res.status(409).json({
         status: 'error',
         message: 'Email already exists'
       });
     }
-    
+
     res.status(500).json({
       status: 'error',
       message: 'Failed to update user'
@@ -451,22 +450,22 @@ app.put('/users/:id', [...validateId, ...validateUser], handleValidationErrors, 
 app.delete('/users/:id', validateId, handleValidationErrors, async (req, res) => {
   try {
     const { id } = req.params;
-    
+
     const result = await pool.query(
       'DELETE FROM users WHERE id = $1 RETURNING id, name, email',
       [id]
     );
-    
+
     if (result.rows.length === 0) {
       return res.status(404).json({
         status: 'error',
         message: 'User not found'
       });
     }
-    
+
     // Invalidate cache
     await invalidateCache('users:*');
-    
+
     res.json({
       status: 'success',
       message: 'User deleted successfully',
@@ -522,7 +521,7 @@ app.use((err, req, res, next) => {
 async function startServer() {
   // Initialize Redis
   await initRedis();
-  
+
   // Test database connection
   try {
     const client = await pool.connect();
@@ -531,7 +530,7 @@ async function startServer() {
   } catch (error) {
     console.error('❌ Failed to connect to PostgreSQL:', error.message);
   }
-  
+
   app.listen(PORT, '0.0.0.0', () => {
     console.log('=====================================================');
     console.log(`🚀 Users Service running on port ${PORT}`);
